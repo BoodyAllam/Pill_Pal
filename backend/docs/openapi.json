@@ -1,0 +1,209 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PillPal REST API",
+    "version": "1.0.0",
+    "description": "Medicine Donation & Redistribution Platform Backend API (Node.js 20.12+, Express 5, Zod, JWT, PostgreSQL)."
+  },
+  "servers": [
+    { "url": "http://localhost:3000", "description": "Local development / Flutter Web" },
+    { "url": "http://10.0.2.2:3000", "description": "Android Emulator -> host localhost" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": {
+          "code": { "type": "string", "example": "ERR_VALIDATION" },
+          "message": { "type": "string" },
+          "details": {}
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "mobile": { "type": "string" },
+          "email": { "type": "string", "nullable": true },
+          "role": { "type": "string", "enum": ["MEMBER", "REVIEWER", "PARTNER_STAFF", "ADMIN", "AUDITOR"] },
+          "governorateId": { "type": "integer", "nullable": true },
+          "area": { "type": "string", "nullable": true },
+          "language": { "type": "string", "enum": ["en", "ar"] },
+          "verificationLevel": { "type": "integer" },
+          "status": { "type": "string", "enum": ["ACTIVE", "BLOCKED", "DELETED"] },
+          "partnerId": { "type": "string", "nullable": true }
+        }
+      },
+      "AuthTokens": {
+        "type": "object",
+        "required": ["accessToken", "refreshToken", "user"],
+        "properties": {
+          "accessToken": { "type": "string" },
+          "refreshToken": { "type": "string" },
+          "user": { "$ref": "#/components/schemas/User" }
+        }
+      },
+      "Listing": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "catalogId": { "type": "string", "nullable": true },
+          "nameEn": { "type": "string" },
+          "nameAr": { "type": "string" },
+          "activeIngredient": { "type": "string" },
+          "strength": { "type": "string" },
+          "dosageForm": { "type": "string", "enum": ["tablet", "capsule", "syrup", "injection", "cream", "drops", "inhaler"] },
+          "quantity": { "type": "integer" },
+          "expiryDate": { "type": "string", "format": "date" },
+          "batchNo": { "type": "string", "nullable": true },
+          "storageCondition": { "type": "string", "enum": ["room_temp", "cool_dry", "protected_light"] },
+          "packStatus": { "type": "string", "enum": ["sealed_original", "sealed_blister"] },
+          "governorateId": { "type": "integer" },
+          "area": { "type": "string" },
+          "distanceKm": { "type": "number", "nullable": true },
+          "rxRequired": { "type": "boolean" },
+          "status": { "type": "string", "enum": ["DRAFT", "PENDING_REVIEW", "INFO_REQUESTED", "APPROVED", "RESERVED", "RECEIVED_BY_PARTNER", "COMPLETED", "REJECTED", "WITHDRAWN", "EXPIRED", "UNPUBLISHED"] },
+          "reviewNote": { "type": "string", "nullable": true },
+          "images": { "type": "array", "items": { "type": "string", "format": "uri" } },
+          "partner": { "type": "object", "nullable": true },
+          "mine": { "type": "boolean" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Request": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "listingId": { "type": "string" },
+          "quantity": { "type": "integer" },
+          "partnerId": { "type": "string" },
+          "status": { "type": "string", "enum": ["SUBMITTED", "ACCEPTED", "AWAITING_DROPOFF", "READY_FOR_COLLECTION", "COMPLETED", "DECLINED", "EXPIRED", "CANCELLED", "REJECTED_AT_INSPECTION"] },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "respondBy": { "type": "string", "format": "date-time" },
+          "incoming": { "type": "boolean" },
+          "otherParty": { "type": "string" },
+          "code": { "type": "string", "nullable": true },
+          "codeKind": { "type": "string", "enum": ["DROP", "COLLECT"], "nullable": true },
+          "qr": { "type": "string", "nullable": true },
+          "codeExpiresAt": { "type": "string", "format": "date-time", "nullable": true },
+          "hasPrescription": { "type": "boolean" },
+          "cancelReason": { "type": "string", "nullable": true }
+        }
+      }
+    },
+    "responses": {
+      "ErrorResponse": {
+        "description": "Standard API Error",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+      }
+    }
+  },
+  "paths": {
+    "/health": { "get": { "tags": ["System"], "summary": "Database-backed health check", "responses": { "200": { "description": "Healthy" }, "503": { "description": "DB unreachable" } } } },
+    "/ready": { "get": { "tags": ["System"], "summary": "Readiness probe (pings DB)", "responses": { "200": { "description": "Ready" }, "503": { "description": "Not ready" } } } },
+    "/live": { "get": { "tags": ["System"], "summary": "Process liveness probe", "responses": { "200": { "description": "Alive" } } } },
+    "/files/{filename}": { "get": { "tags": ["System"], "summary": "Serve public listing JPEG (disk driver only)", "parameters": [{ "name": "filename", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "JPEG binary" }, "404": { "description": "Not found" } } } },
+    "/api/v1/auth/register": { "post": { "tags": ["Auth"], "summary": "Start registration and send 6-digit OTP", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "mobile", "password", "governorateId", "acceptedPolicyVersion"], "properties": { "name": { "type": "string" }, "mobile": { "type": "string", "example": "01012345678" }, "password": { "type": "string" }, "governorateId": { "type": "integer" }, "acceptedPolicyVersion": { "type": "string", "example": "2026-12-v1" } } } } } }, "responses": { "202": { "description": "OTP sent" }, "409": { "$ref": "#/components/responses/ErrorResponse" }, "422": { "$ref": "#/components/responses/ErrorResponse" } } } },
+    "/api/v1/auth/verify-otp": { "post": { "tags": ["Auth"], "summary": "Verify registration OTP and issue tokens", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["mobile", "code"], "properties": { "mobile": { "type": "string" }, "code": { "type": "string", "pattern": "^\\d{6}$" } } } } } }, "responses": { "201": { "description": "Account created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthTokens" } } } }, "400": { "$ref": "#/components/responses/ErrorResponse" }, "429": { "$ref": "#/components/responses/ErrorResponse" } } } },
+    "/api/v1/auth/resend-otp": { "post": { "tags": ["Auth"], "summary": "Resend pending OTP (60s cooldown)", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["mobile"], "properties": { "mobile": { "type": "string" } } } } } }, "responses": { "202": { "description": "OTP sent" }, "429": { "$ref": "#/components/responses/ErrorResponse" } } } },
+    "/api/v1/auth/login": { "post": { "tags": ["Auth"], "summary": "Login with mobile or email + password", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["identifier", "password"], "properties": { "identifier": { "type": "string" }, "password": { "type": "string" } } } } } }, "responses": { "200": { "description": "Authenticated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthTokens" } } } }, "401": { "$ref": "#/components/responses/ErrorResponse" }, "403": { "$ref": "#/components/responses/ErrorResponse" } } } },
+    "/api/v1/auth/refresh": { "post": { "tags": ["Auth"], "summary": "Rotate refresh token and issue new pair", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["refreshToken"], "properties": { "refreshToken": { "type": "string" } } } } } }, "responses": { "200": { "description": "Rotated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthTokens" } } } }, "401": { "$ref": "#/components/responses/ErrorResponse" } } } },
+    "/api/v1/auth/logout": { "post": { "tags": ["Auth"], "summary": "Revoke refresh token", "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "refreshToken": { "type": "string" } } } } } }, "responses": { "204": { "description": "Logged out" } } } },
+    "/api/v1/auth/forgot-password": { "post": { "tags": ["Auth"], "summary": "Request password reset OTP (anti-enumeration)", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["mobile"], "properties": { "mobile": { "type": "string" } } } } } }, "responses": { "202": { "description": "Accepted" } } } },
+    "/api/v1/auth/reset-password": { "post": { "tags": ["Auth"], "summary": "Reset password with OTP and revoke sessions", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["mobile", "code", "newPassword"], "properties": { "mobile": { "type": "string" }, "code": { "type": "string" }, "newPassword": { "type": "string" } } } } } }, "responses": { "204": { "description": "Reset complete" } } } },
+    "/api/v1/governorates": { "get": { "tags": ["Reference"], "summary": "List Egyptian governorates", "responses": { "200": { "description": "Governorate list" } } } },
+    "/api/v1/locations": { "get": { "tags": ["Reference"], "summary": "List pillpal locations / governorates", "responses": { "200": { "description": "Locations list" } } } },
+    "/api/v1/categories": { "get": { "tags": ["Reference"], "summary": "List medicine categories", "responses": { "200": { "description": "Categories list" } } } },
+    "/api/v1/catalog": { "get": { "tags": ["Reference"], "summary": "Fuzzy search non-restricted catalog items", "parameters": [{ "name": "q", "in": "query", "schema": { "type": "string" } }], "responses": { "200": { "description": "Catalog list" } } } },
+    "/api/v1/partners": { "get": { "tags": ["Reference"], "summary": "List active partners", "parameters": [{ "name": "governorateId", "in": "query", "schema": { "type": "integer" } }], "responses": { "200": { "description": "Partner list" } } } },
+    "/api/v1/users/me": {
+      "get": { "tags": ["Users"], "security": [{ "bearerAuth": [] }], "summary": "Get current profile", "responses": { "200": { "description": "User profile", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } } } },
+      "patch": { "tags": ["Users"], "security": [{ "bearerAuth": [] }], "summary": "Update profile", "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "name": { "type": "string" }, "email": { "type": "string", "nullable": true }, "governorateId": { "type": "integer" }, "area": { "type": "string", "nullable": true }, "language": { "type": "string", "enum": ["en", "ar"] } } } } } }, "responses": { "200": { "description": "Updated profile" } } },
+      "delete": { "tags": ["Users"], "security": [{ "bearerAuth": [] }], "summary": "Anonymize account and clean open listings/requests/devices", "responses": { "204": { "description": "Deleted" } } }
+    },
+    "/api/v1/users/me/change-password": { "post": { "tags": ["Users"], "security": [{ "bearerAuth": [] }], "summary": "Change password & revoke refresh tokens", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["currentPassword", "newPassword"], "properties": { "currentPassword": { "type": "string" }, "newPassword": { "type": "string" } } } } } }, "responses": { "204": { "description": "Password changed" } } } },
+    "/api/v1/users/me/notification-preferences": {
+      "get": { "tags": ["Users"], "security": [{ "bearerAuth": [] }], "summary": "Get notification preferences", "responses": { "200": { "description": "Preferences" } } },
+      "put": { "tags": ["Users"], "security": [{ "bearerAuth": [] }], "summary": "Update notification preferences", "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "push": { "type": "boolean" }, "sms": { "type": "boolean" }, "email": { "type": "boolean" } } } } } }, "responses": { "200": { "description": "Updated preferences" } } }
+    },
+    "/api/v1/listings/search": { "get": { "tags": ["Listings"], "summary": "Search approved available listings", "parameters": [{ "name": "q", "in": "query", "schema": { "type": "string" } }, { "name": "governorateId", "in": "query", "schema": { "type": "integer" } }, { "name": "radiusKm", "in": "query", "schema": { "type": "number" } }, { "name": "minValidityDays", "in": "query", "schema": { "type": "integer" } }, { "name": "dosageForm", "in": "query", "schema": { "type": "string" } }, { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["distance", "expiry"] } }, { "name": "lat", "in": "query", "schema": { "type": "number" } }, { "name": "lng", "in": "query", "schema": { "type": "number" } }], "responses": { "200": { "description": "Approved listings" } } } },
+    "/api/v1/listings/mine": { "get": { "tags": ["Listings"], "security": [{ "bearerAuth": [] }], "summary": "Donor's own listings", "responses": { "200": { "description": "Donor listings" } } } },
+    "/api/v1/listings": { "post": { "tags": ["Listings"], "security": [{ "bearerAuth": [] }], "summary": "Create medicine listing (multipart)", "requestBody": { "required": true, "content": { "multipart/form-data": { "schema": { "type": "object", "required": ["quantity", "expiryDate", "storageCondition", "packStatus", "governorateId", "area", "partnerId", "declaration"], "properties": { "catalogId": { "type": "string" }, "nameEn": { "type": "string" }, "nameAr": { "type": "string" }, "activeIngredient": { "type": "string" }, "strength": { "type": "string" }, "dosageForm": { "type": "string" }, "quantity": { "type": "integer" }, "expiryDate": { "type": "string" }, "batchNo": { "type": "string" }, "storageCondition": { "type": "string" }, "packStatus": { "type": "string" }, "governorateId": { "type": "integer" }, "area": { "type": "string" }, "lat": { "type": "number" }, "lng": { "type": "number" }, "partnerId": { "type": "string" }, "rxRequired": { "type": "boolean" }, "declaration": { "type": "boolean" }, "photoTypes": { "type": "string" }, "images": { "type": "array", "items": { "type": "string", "format": "binary" } } } } } } }, "responses": { "201": { "description": "Listing created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Listing" } } } } } } },
+    "/api/v1/listings/{id}": {
+      "get": { "tags": ["Listings"], "summary": "Get listing detail", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Listing detail" }, "404": { "$ref": "#/components/responses/ErrorResponse" } } },
+      "patch": { "tags": ["Listings"], "security": [{ "bearerAuth": [] }], "summary": "Edit quantity/batchNo, withdraw, or resubmit", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "quantity": { "type": "integer" }, "batchNo": { "type": "string", "nullable": true }, "status": { "type": "string", "enum": ["WITHDRAWN"] }, "resubmit": { "type": "boolean" } } } } } }, "responses": { "200": { "description": "Updated listing" } } }
+    },
+    "/api/v1/listings/{id}/images": { "post": { "tags": ["Listings"], "security": [{ "bearerAuth": [] }], "summary": "Add, selectively remove+replace, or fully replace listing images", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "content": { "multipart/form-data": { "schema": { "type": "object", "properties": { "replace": { "type": "boolean" }, "removeImages": { "type": "string" }, "photoTypes": { "type": "string" }, "images": { "type": "array", "items": { "type": "string", "format": "binary" } } } } } } }, "responses": { "201": { "description": "Updated listing" } } } },
+    "/api/v1/requests": {
+      "post": { "tags": ["Requests"], "security": [{ "bearerAuth": [] }], "summary": "Create medicine request (+ optional prescription)", "requestBody": { "required": true, "content": { "multipart/form-data": { "schema": { "type": "object", "required": ["listingId", "quantity", "partnerId"], "properties": { "listingId": { "type": "string" }, "quantity": { "type": "integer" }, "partnerId": { "type": "string" }, "prescription": { "type": "string", "format": "binary" } } } } } }, "responses": { "201": { "description": "Request created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Request" } } } } } },
+      "get": { "tags": ["Requests"], "security": [{ "bearerAuth": [] }], "summary": "List seeker or donor requests", "parameters": [{ "name": "role", "in": "query", "schema": { "type": "string", "enum": ["seeker", "donor"] } }], "responses": { "200": { "description": "Requests list" } } }
+    },
+    "/api/v1/requests/{id}": {
+      "get": { "tags": ["Requests"], "security": [{ "bearerAuth": [] }], "summary": "Get request detail with contextual handover code/QR", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Request detail" }, "404": { "$ref": "#/components/responses/ErrorResponse" } } },
+      "patch": { "tags": ["Requests"], "security": [{ "bearerAuth": [] }], "summary": "Donor ACCEPT/DECLINE or Seeker CANCEL", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["action"], "properties": { "action": { "type": "string", "enum": ["ACCEPT", "DECLINE", "CANCEL"] }, "reason": { "type": "string" } } } } } }, "responses": { "200": { "description": "Updated request" } } }
+    },
+    "/api/v1/requests/{id}/prescription": { "get": { "tags": ["Requests"], "security": [{ "bearerAuth": [] }], "summary": "Read private prescription JPEG (audited)", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "JPEG binary" }, "404": { "$ref": "#/components/responses/ErrorResponse" } } } },
+    "/api/v1/notifications": { "get": { "tags": ["Notifications"], "security": [{ "bearerAuth": [] }], "summary": "List bilingual notifications", "parameters": [{ "name": "unread", "in": "query", "schema": { "type": "string", "enum": ["true", "false"] } }], "responses": { "200": { "description": "Notification list" } } } },
+    "/api/v1/notifications/read-all": { "post": { "tags": ["Notifications"], "security": [{ "bearerAuth": [] }], "summary": "Mark all notifications read", "responses": { "204": { "description": "Done" } } } },
+    "/api/v1/notifications/{id}/read": { "patch": { "tags": ["Notifications"], "security": [{ "bearerAuth": [] }], "summary": "Mark one notification read", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Updated notification" } } } },
+    "/api/v1/reports": { "post": { "tags": ["Moderation"], "security": [{ "bearerAuth": [] }], "summary": "Submit moderation report", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["targetType", "targetId", "category", "description"], "properties": { "targetType": { "type": "string", "enum": ["LISTING", "USER", "REQUEST"] }, "targetId": { "type": "string" }, "category": { "type": "string" }, "description": { "type": "string" } } } } } }, "responses": { "201": { "description": "Report created" } } } },
+    "/api/v1/devices": { "post": { "tags": ["Notifications"], "security": [{ "bearerAuth": [] }], "summary": "Register/upsert FCM device token", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["fcmToken", "platform"], "properties": { "fcmToken": { "type": "string" }, "platform": { "type": "string", "enum": ["android", "ios", "web"] } } } } } }, "responses": { "204": { "description": "Registered" } } } },
+    "/api/v1/reviews/queue": { "get": { "tags": ["Reviews"], "security": [{ "bearerAuth": [] }], "summary": "Pending review queue with SLA status", "responses": { "200": { "description": "Queue list" } } } },
+    "/api/v1/reviews/history": { "get": { "tags": ["Reviews"], "security": [{ "bearerAuth": [] }], "summary": "Recent review decisions and checklists", "responses": { "200": { "description": "Review history" } } } },
+    "/api/v1/reviews/{listingId}/history": { "get": { "tags": ["Reviews"], "security": [{ "bearerAuth": [] }], "summary": "Review history for one listing (staff or listing owner)", "parameters": [{ "name": "listingId", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Listing review history" } } } },
+    "/api/v1/reviews/{listingId}": { "patch": { "tags": ["Reviews"], "security": [{ "bearerAuth": [] }], "summary": "Approve, reject, or request info on listing", "parameters": [{ "name": "listingId", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["decision"], "properties": { "decision": { "type": "string", "enum": ["APPROVE", "REJECT", "REQUEST_INFO"] }, "checklist": { "type": "object" }, "note": { "type": "string" } } } } } }, "responses": { "200": { "description": "Reviewed listing" } } } },
+    "/api/v1/partner/profile": {
+      "get": { "tags": ["Partner"], "security": [{ "bearerAuth": [] }], "summary": "Get partner profile for current staff account", "responses": { "200": { "description": "Partner profile" } } },
+      "patch": { "tags": ["Partner"], "security": [{ "bearerAuth": [] }], "summary": "Update own partner address, coordinates, or hours", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } }, "responses": { "200": { "description": "Updated partner profile" } } }
+    },
+    "/api/v1/handovers/worklist": { "get": { "tags": ["Handovers"], "security": [{ "bearerAuth": [] }], "summary": "Partner handover worklist", "responses": { "200": { "description": "Worklist" } } } },
+    "/api/v1/handovers/drop/preview": { "post": { "tags": ["Handovers"], "security": [{ "bearerAuth": [] }], "summary": "Preview donor drop-off by code or QR", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "code": { "type": "string" }, "qr": { "type": "string" } } } } } }, "responses": { "200": { "description": "Summary" } } } },
+    "/api/v1/handovers/collect/preview": { "post": { "tags": ["Handovers"], "security": [{ "bearerAuth": [] }], "summary": "Preview seeker collection by code or QR", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "code": { "type": "string" }, "qr": { "type": "string" } } } } } }, "responses": { "200": { "description": "Summary" } } } },
+    "/api/v1/handovers/receive": { "post": { "tags": ["Handovers"], "security": [{ "bearerAuth": [] }], "summary": "Receive & inspect donor drop-off", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["result"], "properties": { "code": { "type": "string" }, "qr": { "type": "string" }, "result": { "type": "string", "enum": ["ACCEPTED", "REJECTED"] }, "checklist": { "type": "object" }, "note": { "type": "string" } } } } } }, "responses": { "200": { "description": "Handover received" } } } },
+    "/api/v1/handovers/release": { "post": { "tags": ["Handovers"], "security": [{ "bearerAuth": [] }], "summary": "Verify identity/prescription and release medicine to seeker", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "code": { "type": "string" }, "qr": { "type": "string" }, "identityChecked": { "type": "boolean" }, "prescriptionVerified": { "type": "boolean" } } } } } }, "responses": { "200": { "description": "Handover completed" } } } },
+    "/api/v1/handovers/{requestId}/disposition": { "post": { "tags": ["Handovers"], "security": [{ "bearerAuth": [] }], "summary": "Record return to donor or disposal for uncollected medicine", "parameters": [{ "name": "requestId", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["action", "note"], "properties": { "action": { "type": "string", "enum": ["RETURNED_TO_DONOR", "DISPOSED"] }, "note": { "type": "string" } } } } } }, "responses": { "200": { "description": "Disposition recorded" } } } },
+    "/api/v1/admin/dashboard": { "get": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Dashboard summary counts and observer metrics", "responses": { "200": { "description": "Dashboard" } } } },
+    "/api/v1/admin/params": {
+      "get": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Get business parameters", "responses": { "200": { "description": "Parameters" } } },
+      "put": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Update business parameters", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } }, "responses": { "200": { "description": "Updated parameters" } } }
+    },
+    "/api/v1/admin/users": {
+      "get": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "List and filter user accounts", "responses": { "200": { "description": "Users" } } },
+      "post": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Create staff or member account", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } }, "responses": { "201": { "description": "Created user" } } }
+    },
+    "/api/v1/admin/users/{id}/status": { "patch": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Activate, suspend, or block a user", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["status"] } } } }, "responses": { "200": { "description": "Updated user status" } } } },
+    "/api/v1/admin/restricted": {
+      "get": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "List restricted terms", "responses": { "200": { "description": "Terms array" } } },
+      "post": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Add restricted term", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["term"], "properties": { "term": { "type": "string" } } } } } }, "responses": { "201": { "description": "Updated list" } } }
+    },
+    "/api/v1/admin/restricted/{term}": { "delete": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Remove restricted term", "parameters": [{ "name": "term", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Updated list" } } } },
+    "/api/v1/admin/categories": {
+      "get": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "List medicine categories", "responses": { "200": { "description": "Categories" } } },
+      "post": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Create medicine category", "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object" } } } }, "responses": { "201": { "description": "Created category" } } }
+    },
+    "/api/v1/admin/categories/{id}": { "patch": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Update medicine category", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }], "responses": { "200": { "description": "Updated category" } } } },
+    "/api/v1/admin/catalog": {
+      "get": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "List all catalog items including restricted/inactive", "responses": { "200": { "description": "Catalog items" } } },
+      "post": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Create catalog medicine", "responses": { "201": { "description": "Created catalog item" } } }
+    },
+    "/api/v1/admin/catalog/{id}": { "patch": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Update or restrict catalog medicine", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Updated catalog item" } } } },
+    "/api/v1/admin/governorates": { "post": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Create governorate / location", "responses": { "201": { "description": "Created location" } } } },
+    "/api/v1/admin/governorates/{id}": { "patch": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Update governorate / location", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }], "responses": { "200": { "description": "Updated location" } } } },
+    "/api/v1/admin/partners": {
+      "get": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "List all partners with license metadata", "responses": { "200": { "description": "Partners" } } },
+      "post": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Create partner and optional staff account", "responses": { "201": { "description": "Created partner" } } }
+    },
+    "/api/v1/admin/partners/{id}": { "patch": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Update partner details", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Updated partner" } } } },
+    "/api/v1/admin/partners/{id}/verify-license": { "post": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Verify or reject partner license", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "License updated" } } } },
+    "/api/v1/admin/reports": { "get": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "List moderation reports", "responses": { "200": { "description": "Reports" } } } },
+    "/api/v1/admin/reports/{id}": { "patch": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Resolve or dismiss a moderation report", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Report updated" } } } },
+    "/api/v1/admin/jobs/expiry": { "post": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Trigger expiry job immediately", "responses": { "200": { "description": "Job counts" } } } },
+    "/api/v1/admin/audit": { "get": { "tags": ["Admin"], "security": [{ "bearerAuth": [] }], "summary": "Query append-only audit trail (ADMIN, AUDITOR)", "parameters": [{ "name": "limit", "in": "query", "schema": { "type": "integer" } }, { "name": "action", "in": "query", "schema": { "type": "string" } }, { "name": "objectId", "in": "query", "schema": { "type": "string" } }], "responses": { "200": { "description": "Audit records" } } } },
+    "/api/v1/demo/advance": { "post": { "tags": ["Demo"], "security": [{ "bearerAuth": [] }], "summary": "Advance caller's listings/requests (dev only, ENABLE_DEMO=true)", "responses": { "204": { "description": "Advanced" }, "404": { "description": "Disabled in production" } } } }
+  }
+}

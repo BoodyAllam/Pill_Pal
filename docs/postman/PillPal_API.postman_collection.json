@@ -1,0 +1,131 @@
+{
+  "info": {
+    "name": "PillPal REST API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Complete PillPal Backend API collection for Mobile & Portal integration."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        { "name": "Health", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/health" } },
+        { "name": "Ready", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/ready" } },
+        { "name": "Live", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/live" } }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        { "name": "Register", "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Sara Ali\",\n  \"mobile\": \"01012345678\",\n  \"password\": \"Password1\",\n  \"governorateId\": 1,\n  \"acceptedPolicyVersion\": \"2026-12-v1\"\n}" }, "url": "{{baseUrl}}/api/v1/auth/register" } },
+        { "name": "Verify OTP", "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"mobile\": \"01012345678\",\n  \"code\": \"123456\"\n}" }, "url": "{{baseUrl}}/api/v1/auth/verify-otp" } },
+        { "name": "Resend OTP", "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"mobile\": \"01012345678\"\n}" }, "url": "{{baseUrl}}/api/v1/auth/resend-otp" } },
+        { "name": "Login (Demo Member)", "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"identifier\": \"01000000000\",\n  \"password\": \"Password1\"\n}" }, "url": "{{baseUrl}}/api/v1/auth/login" } },
+        { "name": "Refresh Token", "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }, "url": "{{baseUrl}}/api/v1/auth/refresh" } },
+        { "name": "Logout", "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" }, "url": "{{baseUrl}}/api/v1/auth/logout" } },
+        { "name": "Forgot Password", "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"mobile\": \"01000000000\"\n}" }, "url": "{{baseUrl}}/api/v1/auth/forgot-password" } },
+        { "name": "Reset Password", "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"mobile\": \"01000000000\",\n  \"code\": \"123456\",\n  \"newPassword\": \"NewPass123\"\n}" }, "url": "{{baseUrl}}/api/v1/auth/reset-password" } }
+      ]
+    },
+    {
+      "name": "Reference Data",
+      "item": [
+        { "name": "Governorates", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/governorates" } },
+        { "name": "Locations", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/locations" } },
+        { "name": "Categories", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/categories" } },
+        { "name": "Catalog Search", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/catalog?q=panadol" } },
+        { "name": "Partners", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/partners?governorateId=1" } }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        { "name": "Get Me", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/users/me" } },
+        { "name": "Update Me", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"language\": \"ar\",\n  \"area\": \"Nasr City\"\n}" }, "url": "{{baseUrl}}/api/v1/users/me" } },
+        { "name": "Change Password", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"Password1\",\n  \"newPassword\": \"Password2\"\n}" }, "url": "{{baseUrl}}/api/v1/users/me/change-password" } },
+        { "name": "Get Notification Prefs", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/users/me/notification-preferences" } },
+        { "name": "Update Notification Prefs", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"push\": true,\n  \"sms\": true,\n  \"email\": false\n}" }, "url": "{{baseUrl}}/api/v1/users/me/notification-preferences" } },
+        { "name": "Delete Me", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/users/me" } }
+      ]
+    },
+    {
+      "name": "Listings",
+      "item": [
+        { "name": "Search Listings", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/listings/search?q=panadol&sort=distance" } },
+        { "name": "My Listings", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/listings/mine" } },
+        { "name": "Create Listing (Multipart)", "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [{ "key": "catalogId", "value": "c1", "type": "text" }, { "key": "quantity", "value": "10", "type": "text" }, { "key": "expiryDate", "value": "2027-12-31", "type": "text" }, { "key": "storageCondition", "value": "room_temp", "type": "text" }, { "key": "packStatus", "value": "sealed_original", "type": "text" }, { "key": "governorateId", "value": "1", "type": "text" }, { "key": "area", "value": "Nasr City", "type": "text" }, { "key": "partnerId", "value": "p1", "type": "text" }, { "key": "declaration", "value": "true", "type": "text" }, { "key": "images", "type": "file", "src": "" }] }, "url": "{{baseUrl}}/api/v1/listings" } },
+        { "name": "Get Listing Detail", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/listings/{{listingId}}" } },
+        { "name": "Replace/Add Listing Images", "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [{ "key": "replace", "value": "true", "type": "text" }, { "key": "photoTypes", "value": "FRONT,EXPIRY", "type": "text" }, { "key": "images", "type": "file", "src": "" }] }, "url": "{{baseUrl}}/api/v1/listings/{{listingId}}/images" } },
+        { "name": "Update / Withdraw Listing", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"quantity\": 12\n}" }, "url": "{{baseUrl}}/api/v1/listings/{{listingId}}" } }
+      ]
+    },
+    {
+      "name": "Requests",
+      "item": [
+        { "name": "Create Request (Multipart)", "request": { "method": "POST", "body": { "mode": "formdata", "formdata": [{ "key": "listingId", "value": "{{listingId}}", "type": "text" }, { "key": "quantity", "value": "2", "type": "text" }, { "key": "partnerId", "value": "p1", "type": "text" }, { "key": "prescription", "type": "file", "src": "" }] }, "url": "{{baseUrl}}/api/v1/requests" } },
+        { "name": "List Requests", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/requests?role=seeker" } },
+        { "name": "Get Request Detail", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/requests/{{requestId}}" } },
+        { "name": "Get Private Prescription", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/requests/{{requestId}}/prescription" } },
+        { "name": "Respond Request (Accept/Decline/Cancel)", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"action\": \"ACCEPT\"\n}" }, "url": "{{baseUrl}}/api/v1/requests/{{requestId}}" } }
+      ]
+    },
+    {
+      "name": "Notifications, Devices & Reports",
+      "item": [
+        { "name": "List Notifications", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/notifications" } },
+        { "name": "Mark Notification Read", "request": { "method": "PATCH", "url": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read" } },
+        { "name": "Mark All Notifications Read", "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/notifications/read-all" } },
+        { "name": "Register Device Token", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fcmToken\": \"fcm-device-token\",\n  \"platform\": \"android\"\n}" }, "url": "{{baseUrl}}/api/v1/devices" } },
+        { "name": "Create Report", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"targetType\": \"LISTING\",\n  \"targetId\": \"{{listingId}}\",\n  \"category\": \"safety\",\n  \"description\": \"Suspicious packaging\"\n}" }, "url": "{{baseUrl}}/api/v1/reports" } }
+      ]
+    },
+    {
+      "name": "Reviews (REVIEWER / ADMIN / AUDITOR)",
+      "item": [
+        { "name": "Review Queue", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/reviews/queue" } },
+        { "name": "All Review History", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/reviews/history" } },
+        { "name": "Listing Review History", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/reviews/{{listingId}}/history" } },
+        { "name": "Review Decision", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"decision\": \"APPROVE\",\n  \"checklist\": {\n    \"medicineIdentity\": true,\n    \"expiry\": true,\n    \"packagingIntegrity\": true,\n    \"storage\": true,\n    \"notRestricted\": true\n  }\n}" }, "url": "{{baseUrl}}/api/v1/reviews/{{listingId}}" } }
+      ]
+    },
+    {
+      "name": "Handovers & Partner Profile (PARTNER_STAFF / ADMIN)",
+      "item": [
+        { "name": "Get Own Partner Profile", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/partner/profile" } },
+        { "name": "Update Own Partner Profile", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"workingHours\": \"09:00 - 23:00\"\n}" }, "url": "{{baseUrl}}/api/v1/partner/profile" } },
+        { "name": "Worklist", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/handovers/worklist" } },
+        { "name": "Preview Drop-Off", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"qr\": \"{{handoverQr}}\"\n}" }, "url": "{{baseUrl}}/api/v1/handovers/drop/preview" } },
+        { "name": "Preview Collect", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"qr\": \"{{handoverQr}}\"\n}" }, "url": "{{baseUrl}}/api/v1/handovers/collect/preview" } },
+        { "name": "Receive Handover", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"qr\": \"{{handoverQr}}\",\n  \"result\": \"ACCEPTED\",\n  \"checklist\": {\n    \"packagingIntact\": true,\n    \"expiryVerified\": true,\n    \"sealIntact\": true,\n    \"matchesListing\": true\n  }\n}" }, "url": "{{baseUrl}}/api/v1/handovers/receive" } },
+        { "name": "Release Handover (Verify Identity & Rx)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"code\": \"{{handoverCode}}\",\n  \"identityChecked\": true,\n  \"prescriptionVerified\": true\n}" }, "url": "{{baseUrl}}/api/v1/handovers/release" } },
+        { "name": "Record Return / Disposition", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"action\": \"RETURNED_TO_DONOR\",\n  \"note\": \"Returned to donor after holding period\"\n}" }, "url": "{{baseUrl}}/api/v1/handovers/{{requestId}}/disposition" } }
+      ]
+    },
+    {
+      "name": "Admin & Audit",
+      "item": [
+        { "name": "Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/dashboard" } },
+        { "name": "Get Params", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/params" } },
+        { "name": "Update Params", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"minValidityDays\": 90\n}" }, "url": "{{baseUrl}}/api/v1/admin/params" } },
+        { "name": "List Users", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/users" } },
+        { "name": "Create Staff/Member User", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"New Reviewer\",\n  \"mobile\": \"01044445555\",\n  \"password\": \"Password1\",\n  \"role\": \"REVIEWER\"\n}" }, "url": "{{baseUrl}}/api/v1/admin/users" } },
+        { "name": "Update User Status (Suspend/Block/Activate)", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"SUSPENDED\",\n  \"reason\": \"Pending compliance check\"\n}" }, "url": "{{baseUrl}}/api/v1/admin/users/{{userId}}/status" } },
+        { "name": "List Restricted Terms", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/restricted" } },
+        { "name": "Add Restricted Term", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"term\": \"tramadol\"\n}" }, "url": "{{baseUrl}}/api/v1/admin/restricted" } },
+        { "name": "Remove Restricted Term", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/admin/restricted/tramadol" } },
+        { "name": "List/Create Categories", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/categories" } },
+        { "name": "List Admin Catalog", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/catalog" } },
+        { "name": "Create Partner", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"type\": \"PHARMACY\",\n  \"nameEn\": \"New Partner Pharmacy\",\n  \"nameAr\": \"صيدلية شريكة\",\n  \"addressEn\": \"Cairo\",\n  \"addressAr\": \"القاهرة\",\n  \"governorateId\": 1,\n  \"licenseNo\": \"PH-5001\",\n  \"licenseExpiry\": \"2030-12-31\",\n  \"workingHours\": \"09:00 - 22:00\",\n  \"verifyLicense\": false\n}" }, "url": "{{baseUrl}}/api/v1/admin/partners" } },
+        { "name": "Verify Partner License", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"decision\": \"VERIFIED\",\n  \"note\": \"Checked official license\"\n}" }, "url": "{{baseUrl}}/api/v1/admin/partners/{{partnerId}}/verify-license" } },
+        { "name": "List Admin Partners", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/partners" } },
+        { "name": "List Admin Reports", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/reports" } },
+        { "name": "Resolve Report", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"RESOLVED\",\n  \"resolutionNote\": \"Investigated and closed\"\n}" }, "url": "{{baseUrl}}/api/v1/admin/reports/{{reportId}}" } },
+        { "name": "Run Expiry Job", "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/admin/jobs/expiry" } },
+        { "name": "Query Audit Log", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/audit?limit=50" } }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Flutter & Dart
+.dart_tool/
+**/.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+**/.pub/
+**/build/
+build/
+
+# iOS / Android generated
+mobile/ios/Flutter/ephemeral/
+**/android/.gradle/
+**/android/local.properties
+**/ios/.symlinks/
+
+# Environment, secrets & local configs
+.env
+**/.env
+*.env.local
+
+# Logs and runtime files
+*.log
+**/uploads/
+backend/uploads/
+*.tmp
+
+# Binaries and packages
+*.apk
+
+# Operating System & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.swp

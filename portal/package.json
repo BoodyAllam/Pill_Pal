@@ -1,0 +1,15 @@
+{
+  "name": "pillpal-staff-portal",
+  "version": "1.0.0",
+  "description": "PillPal Staff Web Portal (Admin, Reviewer, Partner Staff, Auditor) communicating exclusively with PillPal REST API",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20.12"
+  }
+}

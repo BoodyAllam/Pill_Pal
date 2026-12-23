@@ -1,0 +1,36 @@
+{
+    "name": "pillpal-backend",
+    "version": "1.0.2",
+    "description": "PillPal REST API (SRS v1) - Node/Express with a swappable repository layer",
+    "main": "src/server.js",
+    "scripts": {
+        "start": "node src/server.js",
+        "dev": "node --watch src/server.js",
+        "test": "node scripts/run-tests.js",
+        "test:pg": "node scripts/test-pg.js",
+        "db:check": "node scripts/check-schema.js",
+        "db:migrate": "node scripts/migrate.js migrate",
+        "db:status": "node scripts/migrate.js status",
+        "db:reference": "node scripts/export-reference-sql.js",
+        "hash": "node scripts/hash-password.js"
+    },
+    "type": "module",
+    "dependencies": {
+        "bcryptjs": "^3.0.3",
+        "cors": "^2.8.6",
+        "express": "^5.3.0",
+        "helmet": "^8.3.1",
+        "jsonwebtoken": "^9.0.3",
+        "multer": "^2.5.0",
+        "pg": "8.23.1",
+        "sharp": "^0.35.6",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "pg-mem": "^3.0.14"
+    },
+    "private": true,
+    "engines": {
+        "node": ">=20.12"
+    }
+}
